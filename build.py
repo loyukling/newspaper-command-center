@@ -43,5 +43,6 @@ print(now,[len(g) for g in groups])
 if not any(groups): raise SystemExit('Keeping the previous deployment')
 data=dict(stamp=now.strftime('%Y-%m-%d %H:%M'),groups=groups)
 P('public').mkdir(exist_ok=True)
+P('public/wallpaper.webp').write_bytes(P('wallpaper.webp').read_bytes())
 P('public/index.html').write_text(P('template.html').read_text().replace('/*DATA*/',json.dumps(data,ensure_ascii=False).replace('<',r'\u003c')))
 
