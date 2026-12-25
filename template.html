@@ -195,6 +195,11 @@ if(source===5){
  add(links,'a',tr('Cisco Security','思科資安'),urls[5]+'security');
  links.style.marginBottom='14px';
 }
+if(!only&&source===8){
+ const links=add(notice,'div','');links.className='links';
+ add(links,'a',tr('Leadership & Organisations','領導與組織'),urls[8]+'leadership-organisations');
+ add(links,'a',tr('Strategy','策略'),urls[8]+'strategy');
+}
 if(!only)data.groups.forEach((g,i)=>{
  if(i===5||g.length||(source>=0&&i!==source)||(l&&l!==(english({i})?1:2)))return;
  const line=add(notice,'div',names[i]+tr(' · Headlines unavailable. ',' · 暫時無法取得標題。'));
@@ -207,7 +212,7 @@ let a=add(main,'article',''),m=add(a,'div','');m.className='meta';add(m,'b',x.i=
 let b=add(m,'button',''),on=book.some(y=>y.u===x.u);b.title=on?tr('Remove bookmark','取消收藏'):tr('Save story','收藏文章');b.ariaLabel=b.title;b.className=on?'active':'';
 b.innerHTML='<svg width="17" height="20" viewBox="0 0 18 22" stroke="currentColor" stroke-width="1.7" fill="'+(on?'currentColor':'none')+'"><path d="M2 2H16V20L9 15 2 20Z"/></svg>';
 b.onclick=()=>{book=on?book.filter(y=>y.u!==x.u):[x,...book];try{localStorage.daybookV3=JSON.stringify(book)}catch{memory=true}draw()};
-add(a,'a',x.t,x.u).lang=english(x)?'en':'zh-Hans';let links=add(a,'div','');links.className='links';add(links,'a',tr('Read original','閱讀原文'),x.u);add(links,'a',english(x)?'翻譯標題':'Translate headline','https://translate.google.com/?sl=auto&tl='+(english(x)?'zh-TW':'en')+'&text='+encodeURIComponent(x.t)+'&op=translate')
+add(a,'a',x.t,x.u).lang=english(x)?'en':'zh-Hans';let links=add(a,'div','');links.className='links';add(links,'a',x.u.startsWith('https://news.google.com/')?tr('Read via Google News','透過 Google 新聞閱讀'):tr('Read original','閱讀原文'),x.u);add(links,'a',english(x)?'翻譯標題':'Translate headline','https://translate.google.com/?sl=auto&tl='+(english(x)?'zh-TW':'en')+'&text='+encodeURIComponent(x.t)+'&op=translate')
 }}
 $('#lang').onclick=()=>{zh=!zh;try{localStorage.daylang=zh?'zh':'en'}catch{}draw()};$('#saved').onclick=()=>{only=!only;source=-1;renderReset()};$('input').oninput=render;$('select').onchange=render;draw()
 </script></html>
