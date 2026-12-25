@@ -85,11 +85,7 @@ if(!saved)book=book.filter(x=>x.i>=0&&x.i!==1).map(x=>({...x,i:x.i>1?x.i-1:0}));
 const tr=(a,b)=>zh?b:a;
 function add(p,tag,t,href){const el=document.createElement(tag);el.textContent=t;if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer'}p.append(el);return el}
 const visibleBookmark=x=>Boolean(names[x.i]);
-const guardianURL='https://www.theguardian.com/business', marketsURL='https://www.tradingview.com/news/';
-function guardian(parent){
- const a=add(parent,'a','The Guardian Business',guardianURL);
- a.title=tr('Open The Guardian Business in a new tab','在新分頁開啟《衛報》商業新聞');
-}
+const marketsURL='https://www.tradingview.com/news/';
 function marketFeed(main){
  $('h2').textContent=tr('Market news','金融市場新聞');
  const links=add(main,'div','');links.className='links';
@@ -105,11 +101,6 @@ function marketFeed(main){
  script.onerror=()=>{if(box.isConnected)box.remove()};
  box.append(script);
 }
-function addReuters(parent){
- const link=add(parent,'a','Reuters','https://www.reuters.com/');
- link.title=tr('Open Reuters in a new tab','在新分頁開啟路透社');
- link.setAttribute('aria-label',link.title);
-}
 function draw(){
 $('#brand').textContent=tr('Newspaper Command Center','新聞指揮中心');
 document.documentElement.lang=zh?'zh-Hant':'en';
@@ -120,10 +111,9 @@ $('nav').replaceChildren();[tr('All sources','全部來源'),...names].forEach((
 const tv=add($('nav'),'button','TradingView');
 tv.className=source===-2?'on':'';
 tv.onclick=()=>{only=false;source=-2;renderReset()};
-guardian($('nav'));addReuters($('nav'));
 $('input').placeholder=tr('Search headlines','搜尋標題');$('input').ariaLabel=$('input').placeholder;
 let s=$('select'),v=s.value;s.replaceChildren();[tr('All languages','全部語言'),'English','中文'].forEach((t,i)=>add(s,'option',t).value=i);s.value=v||0;s.ariaLabel=tr('Original language','原文語言');
-let f=$('footer');f.replaceChildren();add(f,'b',tr('Visit publishers','報章網站'));names.forEach((n,i)=>add(f,'a',n+'',urls[i]));add(f,'a','TradingView',marketsURL);guardian(f);addReuters(f);add(f,'small',tr('Lianhe Wanbao merged into Shin Min Daily News in 2021. Some articles require a subscription. Translation opens the headline in Google Translate. Saved stories stay in this browser.','《聯合晚報》於2021年併入《新明日報》。部分文章需訂閱。翻譯功能會在 Google 翻譯開啟標題。收藏僅儲存於此瀏覽器。'));render()
+let f=$('footer');f.replaceChildren();add(f,'b',tr('Visit publishers','報章網站'));names.forEach((n,i)=>add(f,'a',n+'',urls[i]));add(f,'a','TradingView',marketsURL);add(f,'small',tr('Lianhe Wanbao merged into Shin Min Daily News in 2021. Some articles require a subscription. Translation opens the headline in Google Translate. Saved stories stay in this browser.','《聯合晚報》於2021年併入《新明日報》。部分文章需訂閱。翻譯功能會在 Google 翻譯開啟標題。收藏僅儲存於此瀏覽器。'));render()
 }
 function renderReset(){ $('input').value='';$('select').value=0;draw() }
 function render(){
