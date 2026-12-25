@@ -9,10 +9,13 @@ section{position:relative;isolation:isolate;padding:40px 0 32px;border-bottom:3p
 <div class="kicker" id="date"></div><h1 id="title"></h1><small id="stamp"></small></section>
 <nav></nav><div class="bar"><h2></h2><div class="tools"><input type="search"><select></select></div></div><div id="notice"></div><main></main><footer></footer>
 <script>
-const data=/*DATA*/, $=s=>document.querySelector(s),names=['BBC News','Bloomberg China 彭博中国','The Economic Times','联合早报','新明日报','TIME','National Geographic','Financial Times'],urls=['https://www.bbc.com/news/world','https://www.bloombergchina.com/','https://economictimes.indiatimes.com/','https://www.zaobao.com.sg/','https://www.zaobao.com.sg/publication/xin-ming-ri-bao','https://time.com/','https://www.nationalgeographic.com/','https://www.ft.com/'];
-const english=x=>[0,2,5,6,7].includes(x.i)||x.i===-2;
+const data=/*DATA*/, $=s=>document.querySelector(s),names=['BBC News','The Economic Times','联合早报','新明日报','TIME','National Geographic','Financial Times'],urls=['https://www.bbc.com/news/world','https://economictimes.indiatimes.com/','https://www.zaobao.com.sg/','https://www.zaobao.com.sg/publication/xin-ming-ri-bao','https://time.com/','https://www.nationalgeographic.com/','https://www.ft.com/'];
+const english=x=>[0,1,4,5,6].includes(x.i);
 let zh=false,only=false,source=-1,book=[],memory=false;
-try{zh=localStorage.daylang==='zh';book=JSON.parse(localStorage.daybook||'[]').filter(x=>/^https:\/\//.test(x.u)).map(x=>x.i===1&&new URL(x.u).hostname!=='www.bloombergchina.com'?{...x,i:-2}:x)}catch{memory=true}
+try{zh=localStorage.daylang==='zh';const saved=localStorage.daybookV2;
+book=JSON.parse(saved||localStorage.daybook||'[]').filter(x=>/^https:\/\//.test(x.u));
+if(!saved)book=book.filter(x=>x.i>=0&&x.i!==1).map(x=>({...x,i:x.i>1?x.i-1:0}));
+}catch{memory=true}
 const tr=(a,b)=>zh?b:a;
 function add(p,tag,t,href){const el=document.createElement(tag);el.textContent=t;if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer'}p.append(el);return el}
 function draw(){
@@ -40,10 +43,10 @@ if(!only)data.groups.forEach((g,i)=>{
 if(memory)add(notice,'div',tr('Bookmarks are temporary.','收藏僅限此次瀏覽。'));
 if(!rows.length&&(only||source<0||data.groups[source].length||!notice.childElementCount))add(main,'p',only&&!book.length?tr('Use the bookmark icon to save a story.','按書籤圖示收藏文章。'):tr('No matches. Try another filter.','找不到結果，請更改篩選條件。'));
 for(const x of rows){
-let a=add(main,'article',''),m=add(a,'div','');m.className='meta';m.style.setProperty('--ink',['#a73533','#325591','#8d522c','#08756c','#764d85','#a21e2a','#80620c','#9c493d'][x.i]);add(m,'b',x.i===-2?'Bloomberg · '+tr('Archived','舊收藏'):names[x.i]);add(m,'span','· '+(x.d?x.d.slice(4,6)+'/'+x.d.slice(6):tr('Featured','精選')));
+let a=add(main,'article',''),m=add(a,'div','');m.className='meta';m.style.setProperty('--ink',['#a73533','#8d522c','#08756c','#764d85','#a21e2a','#80620c','#9c493d'][x.i]);add(m,'b',names[x.i]);add(m,'span','· '+(x.d?x.d.slice(4,6)+'/'+x.d.slice(6):tr('Featured','精選')));
 let b=add(m,'button',''),on=book.some(y=>y.u===x.u);b.title=on?tr('Remove bookmark','取消收藏'):tr('Save story','收藏文章');b.ariaLabel=b.title;b.className=on?'active':'';
 b.innerHTML='<svg width="17" height="20" viewBox="0 0 18 22" stroke="currentColor" stroke-width="1.7" fill="'+(on?'currentColor':'none')+'"><path d="M2 2H16V20L9 15 2 20Z"/></svg>';
-b.onclick=()=>{book=on?book.filter(y=>y.u!==x.u):[x,...book];try{localStorage.daybook=JSON.stringify(book)}catch{memory=true}draw()};
+b.onclick=()=>{book=on?book.filter(y=>y.u!==x.u):[x,...book];try{localStorage.daybookV2=JSON.stringify(book)}catch{memory=true}draw()};
 add(a,'a',x.t,x.u).lang=english(x)?'en':'zh-Hans';let links=add(a,'div','');links.className='links';add(links,'a',tr('Read original ↗','閱讀原文 ↗'),x.u);add(links,'a',english(x)?'翻譯標題 ↗':'Translate headline ↗','https://translate.google.com/?sl=auto&tl='+(english(x)?'zh-TW':'en')+'&text='+encodeURIComponent(x.t)+'&op=translate')
 }}
 $('#lang').onclick=()=>{zh=!zh;try{localStorage.daylang=zh?'zh':'en'}catch{}draw()};$('#saved').onclick=()=>{only=!only;source=-1;renderReset()};$('input').oninput=render;$('select').onchange=render;draw()

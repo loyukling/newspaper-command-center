@@ -4,21 +4,18 @@ from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 P=pathlib.Path
 now=dt.datetime.now(ZoneInfo('Asia/Singapore'))
-feeds=['https://feeds.bbci.co.uk/news/world/rss.xml','https://www.bloombergchina.com/','https://economictimes.indiatimes.com/rssfeedstopstories.cms','https://www.zaobao.com.sg/','https://www.zaobao.com.sg/publication/xin-ming-ri-bao','https://time.com/feed/','https://www.nationalgeographic.com/','https://www.ft.com/?format=rss']
+feeds=['https://feeds.bbci.co.uk/news/world/rss.xml','https://economictimes.indiatimes.com/rssfeedstopstories.cms','https://www.zaobao.com.sg/','https://www.zaobao.com.sg/publication/xin-ming-ri-bao','https://time.com/feed/','https://www.nationalgeographic.com/','https://www.ft.com/?format=rss']
 def parse(i,raw):
- if i in (1,6):
+ if i==5:
   from urllib.parse import urljoin, urlsplit
   for link,body in re.findall(r'<a\b[^>]*?\shref=["\x27]([^"\x27]+)["\x27][^>]*>(.*?)</a>',raw.decode(),re.S|re.I):
    url=urljoin(feeds[i],html.unescape(link))
    parts=urlsplit(url)
    if parts.scheme!='https' or parts.netloc!=urlsplit(feeds[i]).netloc: continue
    title=' '.join(html.unescape(re.sub('<[^>]*>',' ',body)).split())
-   if i==6:
-    if '/article/' not in parts.path or len(title)<15: continue
-   elif not re.search(r'^/(?:b|blog|news|insights|press-releases)/[^/]+',parts.path) or len(title)<8:
-    continue
+   if '/article/' not in parts.path or len(title)<15: continue
    yield title,url,''
- elif i in (0,2,5,7):
+ elif i in (0,1,4,6):
   for n in ET.fromstring(raw).findall('.//item'):
    url=n.findtext('link','').strip()
    if not re.match(r"https://(?:[a-z0-9-]+[.])*(?:bbc[.]co[.]uk|bbc[.]com|time[.]com|ft[.]com|economictimes[.]indiatimes[.]com)/",url): continue
