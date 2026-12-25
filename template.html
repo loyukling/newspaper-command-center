@@ -23,12 +23,7 @@ button:hover{background:#def2f1}
 button.on{background:var(--ink);color:var(--aqua)}
 #lang{border:1px solid #aecfce}
 #saved:before{content:"♡";margin-right:6px;font-size:18px;vertical-align:-1px}
-nav{flex:1;min-width:0;flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:4px 0}
-nav::-webkit-scrollbar{display:none}
-.source-row{display:flex;align-items:center;gap:5px;margin:6px 0 14px}
-.source-step{flex:none;padding:0;width:28px;height:32px;display:grid;place-items:center;color:var(--teal);border:1px solid var(--line);border-radius:10px}
-.source-step:disabled{opacity:.35;cursor:default;background:transparent}
-.source-step svg{width:14px;height:14px}
+nav{flex-wrap:wrap;gap:4px;padding:10px 0 14px}
 nav button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
 nav button,nav a{color:var(--teal);background:#ebf5f3;font-weight:600;font-size:11px;flex:none;white-space:nowrap;padding:7px 9px;border-radius:22px}
 .bar{justify-content:space-between;margin:12px 0 18px}
@@ -82,6 +77,18 @@ article .alert-title{font:bold 21px/1.35 Georgia,serif;margin:9px 0}
 
 #topics:not(:empty){display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px;font-size:14px}
 #topics button{padding:6px 12px}
+@media(min-width:1040px) and (min-aspect-ratio:6/5){
+ body{display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto auto auto auto auto auto 1fr auto}
+ .reader{display:contents}
+ header,#sources,nav{grid-column:1/-1;padding-inline:1.5vw}
+ header{grid-row:1;padding-block:13px}
+ #sources{grid-row:2;font-size:11px;margin:10px 0 0}
+ nav{grid-row:3;padding-block:7px 12px;border-bottom:1px solid var(--line);gap:3px}
+ nav button{font-size:clamp(10px,.82vw,11px);padding:7px clamp(4px,calc(2vw - 21px),8px);letter-spacing:-.1px}
+ section{position:sticky;inset:0 auto auto;grid-column:1;grid-row:4/-1;align-self:start;height:100vh;min-height:0}
+ #topics,.bar,#notice,main,footer{grid-column:2;margin-inline:clamp(20px,3vw,60px);min-width:0}
+ #topics{grid-row:4} .bar{grid-row:5;margin-top:22px} #notice{grid-row:6} main{grid-row:7} footer{grid-row:8;padding-bottom:32px}
+}
 </style>
 <section>
 <div class="wall" aria-hidden="true"><svg viewBox="0 0 500 44" preserveAspectRatio="none"><path d="M0 24 Q110 -8 250 20 T500 20 V44 H0Z"/></svg></div>
@@ -89,7 +96,7 @@ article .alert-title{font:bold 21px/1.35 Georgia,serif;margin:9px 0}
 </section>
 <div class="reader">
 <header><div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path fill="#cdf1ef" d="M6 6h22v19a3 3 0 0 1-3 3H5q1-1 1-4Z"/><path d="M6 12H2v13a3 3 0 0 0 3 3M10 11h14m-14 5h6v7h-6zm9 1h5m-5 5h5"/></svg><span id="brand"></span></div><button id="saved"></button><button id="lang"></button></header>
-<h2 id="sources"></h2><div class="source-row"><button id="prevSource" class="source-step" aria-controls="sourceList"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><nav id="sourceList" aria-labelledby="sources"></nav><button id="nextSource" class="source-step" aria-controls="sourceList"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div><div id="topics"></div><div class="bar"><h2></h2><div class="tools"><input type="search"><select></select></div></div><div id="notice"></div><main></main><footer></footer></div>
+<h2 id="sources"></h2><nav id="sourceList" aria-labelledby="sources"></nav><div id="topics"></div><div class="bar"><h2></h2><div class="tools"><input type="search"><select></select></div></div><div id="notice"></div><main></main><footer></footer></div>
 <script>
 const data=/*DATA*/, $=s=>document.querySelector(s),names=['BBC News','聯合早報','TIME','National Geographic','The Hacker News','Cisco Blogs','MIT News · AI','TechCrunch · AI','INSEAD Knowledge','香港電台 RTHK','中央社','iThome'],urls=['https://www.bbc.com/news/world','https://www.zaobao.com.sg/','https://time.com/','https://www.nationalgeographic.com/','https://thehackernews.com/','https://blogs.cisco.com/','https://news.mit.edu/topic/artificial-intelligence2','https://techcrunch.com/category/artificial-intelligence/','https://knowledge.insead.edu/','https://news.rthk.hk/rthk/ch/','https://www.cna.com.tw/','https://www.ithome.com.tw/'];
 const english=x=>[0,2,3,4,5,6,7,8].includes(x.i);
@@ -183,29 +190,8 @@ function showTopics(){
   b.onclick=()=>{topic=key;showTopics();render()};
  }
 }
-const strip=$('nav'),prevSource=$('#prevSource'),nextSource=$('#nextSource');
-function updateArrows(){
- prevSource.disabled=strip.scrollLeft<=1;
- nextSource.disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1;
-}
-function revealSource(){
- const active=strip.querySelector('.on');
- if(active){
-  const box=strip.getBoundingClientRect(),tab=active.getBoundingClientRect();
-  if(tab.left<box.left)strip.scrollLeft+=tab.left-box.left;
-  else if(tab.right>box.right)strip.scrollLeft+=tab.right-box.right;
- }
- updateArrows();
-}
-strip.addEventListener('scroll',updateArrows,{passive:true});
-window.addEventListener('resize',revealSource);
-[prevSource,nextSource].forEach((button,i)=>{
- button.onclick=()=>strip.scrollBy({left:(i?1:-1)*Math.max(90,strip.clientWidth-70),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-});
 function draw(){
-const offset=strip.scrollLeft,refocus=strip.contains(document.activeElement);
-prevSource.ariaLabel=tr('Previous sources','上一組來源');
-nextSource.ariaLabel=tr('More sources','下一組來源');
+const refocus=$('nav').contains(document.activeElement);
 $('#sources').textContent=tr('News sources','新聞來源');
 showTopics();
 $('#brand').textContent=tr('Newspaper Command Center','新聞指揮中心');
@@ -221,9 +207,7 @@ personalSources.forEach(([id,label])=>{
 const tv=add($('nav'),'button','TradingView');
 tv.className=source===-2?'on':'';
 tv.onclick=()=>{only=false;source=-2;renderReset()};
-strip.scrollLeft=offset;
-revealSource();
-if(refocus)strip.querySelector('.on')?.focus({preventScroll:true});
+if(refocus)$('nav').querySelector('.on')?.focus({preventScroll:true});
 $('input').placeholder=tr('Search headlines','搜尋標題');$('input').ariaLabel=$('input').placeholder;
 let s=$('select'),v=s.value;s.replaceChildren();[tr('All languages','全部語言'),'English','中文'].forEach((t,i)=>add(s,'option',t).value=i);s.value=v||0;s.ariaLabel=tr('Original language','原文語言');
 let f=$('footer');f.replaceChildren();add(f,'b',tr('Visit publishers','報章網站'));names.forEach((n,i)=>add(f,'a',n+'',urls[i]));add(f,'a','CNA Singapore','https://www.channelnewsasia.com/');add(f,'a','CSA Singapore · LinkedIn','https://www.linkedin.com/company/cyber-security-agency-of-singapore-csa-');add(f,'a','TradingView',marketsURL);add(f,'small',tr('Some articles require a subscription. Translation opens the headline in Google Translate. Saved stories stay in this browser.','部分文章需訂閱。翻譯功能會在 Google 翻譯開啟標題。收藏僅儲存於此瀏覽器。'));render()
@@ -267,4 +251,3 @@ add(a,'a',x.t,x.u).lang=english(x)?'en':x.i===1?'zh-Hans':'zh-Hant';let links=ad
 }}
 $('#lang').onclick=()=>{zh=!zh;try{localStorage.daylang=zh?'zh':'en'}catch{}draw()};$('#saved').onclick=()=>{only=!only;source=-1;renderReset()};$('input').oninput=render;$('select').onchange=render;draw()
 </script></html>
-
