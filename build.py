@@ -4,7 +4,12 @@ from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 P=pathlib.Path
 now=dt.datetime.now(ZoneInfo('Asia/Singapore'))
-feeds=['https://feeds.bbci.co.uk/news/world/rss.xml','https://www.zaobao.com.sg/','https://time.com/feed/','https://www.nationalgeographic.com/','https://feeds.feedburner.com/TheHackersNews','https://blogs.cisco.com/networking/feed','https://blogs.cisco.com/security/feed']
+feeds=['https://feeds.bbci.co.uk/news/world/rss.xml','https://www.zaobao.com.sg/','https://time.com/feed/','https://www.nationalgeographic.com/','https://feeds.feedburner.com/TheHackersNews','https://blogs.cisco.com/networking/feed','https://blogs.cisco.com/security/feed',
+ 'https://news.mit.edu/topic/mitartificial-intelligence2-rss.xml',
+ 'https://techcrunch.com/category/artificial-intelligence/feed/',
+ 'https://knowledge.insead.edu/rss/articles/66/rss.xml',
+ 'https://knowledge.insead.edu/rss/articles/51/rss.xml']
+new_hosts={7:'news.mit.edu',8:'techcrunch.com',9:'knowledge.insead.edu',10:'knowledge.insead.edu'}
 def parse(i,raw):
  if i==3:
   from urllib.parse import urljoin, urlsplit
@@ -18,8 +23,10 @@ def parse(i,raw):
  elif i!=1:
   for n in ET.fromstring(raw).findall('.//item'):
    url=n.findtext('link','').strip()
-   if not re.match(r"https://(?:[a-z0-9-]+[.])*(?:bbc[.]co[.]uk|bbc[.]com|time[.]com|thehackernews[.]com|blogs[.]cisco[.]com)/",url): continue
-   if i>=5 and not url.startswith('https://blogs.cisco.com/'): continue
+   if i in new_hosts:
+    if not url.startswith('https://'+new_hosts[i]+'/'): continue
+   elif not re.match(r"https://(?:[a-z0-9-]+[.])*(?:bbc[.]co[.]uk|bbc[.]com|time[.]com|thehackernews[.]com|blogs[.]cisco[.]com)/",url): continue
+   if i in (5,6) and not url.startswith('https://blogs.cisco.com/'): continue
    try: date=parsedate_to_datetime(n.findtext('pubDate')).astimezone(now.tzinfo).strftime('%Y%m%d')
    except Exception: continue
    yield html.unescape(n.findtext('title','')).strip(),url,date
@@ -32,20 +39,20 @@ def load(i):
   raw=subprocess.check_output(['curl','-fsSL','--compressed','--max-time','35','--retry','2',feeds[i]])
   items={}
   for t,u,d in parse(i,raw):
-   if t and (not d or (now.date()-dt.datetime.strptime(d,'%Y%m%d').date()).days in range(90 if i>=5 else 7)):
-    items.setdefault(u,dict(t=t,u=u,d=d,i=min(i,5)))
+   if t and (not d or (now.date()-dt.datetime.strptime(d,'%Y%m%d').date()).days in range(90 if i in (5,6,9,10) else 7)):
+    items.setdefault(u,dict(t=t,u=u,d=d,i={6:5,7:6,8:7,9:8,10:8}.get(i,i)))
   if not items: raise ValueError('No recent headlines')
   return sorted(items.values(),key=lambda x:x['d'],reverse=True)[:10]
  except Exception as e:
   print('::warning::',feeds[i],e)
   return []
 with concurrent.futures.ThreadPoolExecutor(len(feeds)) as ex: groups=list(ex.map(load,range(len(feeds))))
-# Combine both professional development topics into one source, favouring five of each.
-networking, security = groups[5:]
-unique = {}
-for story in networking[:5]+security[:5]+networking[5:]+security[5:]:
- unique.setdefault(story['u'],story)
-groups[5:] = [sorted(list(unique.values())[:10], key=lambda x:x['d'], reverse=True)]
+def combine(left,right):
+ unique = {}
+ for story in left[:5]+right[:5]+left[5:]+right[5:]:
+  unique.setdefault(story['u'],story)
+ return sorted(list(unique.values())[:10], key=lambda x:x['d'], reverse=True)
+groups[5:] = [combine(groups[5],groups[6]),groups[7],groups[8],combine(groups[9],groups[10])]
 print(now,[len(g) for g in groups])
 if not any(groups): raise SystemExit('Keeping the previous deployment')
 data=dict(stamp=now.strftime('%Y-%m-%d %H:%M'),groups=groups)
