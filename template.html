@@ -62,6 +62,10 @@ header{flex-wrap:nowrap}.brand{flex-wrap:nowrap}.brand svg,header button{flex:no
 @media(max-width:540px){.brand{max-width:none;font-size:16px}.brand span{max-width:155px}.wall{height:89vw}}
 @media(max-width:360px){.brand svg{display:none}}
 .links a:after,nav a:after,footer a:after{content:'';display:inline-block;width:.8em;height:.8em;margin-left:5px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 11 10 2M2 2h8v8' stroke='%2321636b' stroke-width='1.4' fill='none'/%3E%3C/svg%3E")}
+.market{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:white;margin-top:15px}
+.market iframe{display:block;width:100%;border:0}
+.tradingview-widget-copyright{font-size:13px;padding:10px;text-align:center;color:var(--teal)}
+.tools[hidden]{display:none}
 </style>
 <section>
 <div class="wall" aria-hidden="true"><svg viewBox="0 0 500 44" preserveAspectRatio="none"><path d="M0 24 Q110 -8 250 20 T500 20 V44 H0Z"/></svg></div>
@@ -81,6 +85,26 @@ if(!saved)book=book.filter(x=>x.i>=0&&x.i!==1).map(x=>({...x,i:x.i>1?x.i-1:0}));
 const tr=(a,b)=>zh?b:a;
 function add(p,tag,t,href){const el=document.createElement(tag);el.textContent=t;if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer'}p.append(el);return el}
 const visibleBookmark=x=>Boolean(names[x.i]);
+const guardianURL='https://www.theguardian.com/business', marketsURL='https://www.tradingview.com/news/';
+function guardian(parent){
+ const a=add(parent,'a','The Guardian Business',guardianURL);
+ a.title=tr('Open The Guardian Business in a new tab','在新分頁開啟《衛報》商業新聞');
+}
+function marketFeed(main){
+ $('h2').textContent=tr('Market news','金融市場新聞');
+ const links=add(main,'div','');links.className='links';
+ add(links,'a',tr('Open TradingView News','開啟 TradingView 新聞'),marketsURL);
+ const box=add(main,'div','');box.className='market tradingview-widget-container';
+ const slot=add(box,'div','');slot.className='tradingview-widget-container__widget';
+ const credit=add(box,'div','');credit.className='tradingview-widget-copyright';
+ add(credit,'a','Track all markets on TradingView','https://www.tradingview.com/');
+ const script=document.createElement('script');
+ script.async=true;
+ script.src='https://s3.tradingview.com/external-embedding/embed-widget-timeline.js';
+ script.textContent=JSON.stringify({feedMode:'all_symbols',displayMode:'regular',colorTheme:'light',isTransparent:false,width:'100%',height:600,locale:zh?'zh_TW':'en'});
+ script.onerror=()=>{if(box.isConnected)box.remove()};
+ box.append(script);
+}
 function addReuters(parent){
  const link=add(parent,'a','Reuters','https://www.reuters.com/');
  link.title=tr('Open Reuters in a new tab','在新分頁開啟路透社');
@@ -93,15 +117,21 @@ $('#lang').textContent=tr('中文','English');$('#saved').textContent=tr('Saved 
 $('#title').textContent=tr('The Daily Brief','每日新聞簡報');$('#date').textContent=new Date(data.stamp.slice(0,10)+'T12:00:00+08:00').toLocaleDateString(tr('en-GB','zh-TW'),{dateStyle:'full',timeZone:'Asia/Singapore'}).toUpperCase();
 $('#stamp').textContent=tr('Updated ','更新時間 ')+data.stamp.slice(11)+' SGT  ·  '+tr('Singapore edition','新加坡版');
 $('nav').replaceChildren();[tr('All sources','全部來源'),...names].forEach((n,j)=>{let b=add($('nav'),'button',n);b.className=source===j-1?'on':'';b.onclick=()=>{source=j-1;renderReset()}});
-addReuters($('nav'));
+const tv=add($('nav'),'button','TradingView');
+tv.className=source===-2?'on':'';
+tv.onclick=()=>{only=false;source=-2;renderReset()};
+guardian($('nav'));addReuters($('nav'));
 $('input').placeholder=tr('Search headlines','搜尋標題');$('input').ariaLabel=$('input').placeholder;
 let s=$('select'),v=s.value;s.replaceChildren();[tr('All languages','全部語言'),'English','中文'].forEach((t,i)=>add(s,'option',t).value=i);s.value=v||0;s.ariaLabel=tr('Original language','原文語言');
-let f=$('footer');f.replaceChildren();add(f,'b',tr('Visit publishers','報章網站'));names.forEach((n,i)=>add(f,'a',n+'',urls[i]));addReuters(f);add(f,'small',tr('Lianhe Wanbao merged into Shin Min Daily News in 2021. Some articles require a subscription. Translation opens the headline in Google Translate. Saved stories stay in this browser.','《聯合晚報》於2021年併入《新明日報》。部分文章需訂閱。翻譯功能會在 Google 翻譯開啟標題。收藏僅儲存於此瀏覽器。'));render()
+let f=$('footer');f.replaceChildren();add(f,'b',tr('Visit publishers','報章網站'));names.forEach((n,i)=>add(f,'a',n+'',urls[i]));add(f,'a','TradingView',marketsURL);guardian(f);addReuters(f);add(f,'small',tr('Lianhe Wanbao merged into Shin Min Daily News in 2021. Some articles require a subscription. Translation opens the headline in Google Translate. Saved stories stay in this browser.','《聯合晚報》於2021年併入《新明日報》。部分文章需訂閱。翻譯功能會在 Google 翻譯開啟標題。收藏僅儲存於此瀏覽器。'));render()
 }
 function renderReset(){ $('input').value='';$('select').value=0;draw() }
 function render(){
 const main=$('main'),q=$('input').value.toLowerCase().trim(),l=+$('select').value;
-main.replaceChildren();let all=only?book.filter(visibleBookmark):Array.from({length:10},(_,k)=>data.groups.map(g=>g[k])).flat().filter(Boolean);
+main.replaceChildren();
+$('.tools').hidden=source===-2;
+if(source===-2){$('#notice').replaceChildren();marketFeed(main);return}
+let all=only?book.filter(visibleBookmark):Array.from({length:10},(_,k)=>data.groups.map(g=>g[k])).flat().filter(Boolean);
 let rows=all.filter(x=>(source<0||x.i===source)&&(!l||l===(english(x)?1:2))&&x.t.toLowerCase().includes(q));
 $('h2').textContent=(only?tr('Saved stories','我的收藏'):tr('Headlines','新聞標題'))+' · '+rows.length;
 const notice=$('#notice');notice.replaceChildren();
