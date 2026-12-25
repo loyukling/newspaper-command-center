@@ -23,9 +23,9 @@ button:hover{background:#def2f1}
 button.on{background:var(--ink);color:var(--aqua)}
 #lang{border:1px solid #aecfce}
 #saved:before{content:"♡";margin-right:6px;font-size:18px;vertical-align:-1px}
-nav{flex-wrap:wrap;gap:4px;padding:10px 0 14px}
+nav{width:100%;flex-wrap:wrap;gap:4px;padding:10px 0 14px}
 nav button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
-nav button,nav a{color:var(--teal);background:#ebf5f3;font-weight:600;font-size:11px;flex:none;white-space:nowrap;padding:7px 9px;border-radius:22px}
+nav button,nav a{color:var(--teal);background:#ebf5f3;font-weight:600;font-size:11px;flex:1 0 auto;white-space:nowrap;padding:7px 9px;border-radius:22px}
 .bar{justify-content:space-between;margin:12px 0 18px}
 h2{font-size:26px;margin:0;font-weight:normal;letter-spacing:-.6px}
 .tools{font-size:14px;flex-wrap:nowrap;max-width:100%}
@@ -88,6 +88,17 @@ article .alert-title{font:bold 21px/1.35 Georgia,serif;margin:9px 0}
  section{position:sticky;inset:0 auto auto;grid-column:1;grid-row:4/-1;align-self:start;height:100vh;min-height:0}
  #topics,.bar,#notice,main,footer{grid-column:2;margin-inline:clamp(20px,3vw,60px);min-width:0}
  #topics{grid-row:4} .bar{grid-row:5;margin-top:22px} #notice{grid-row:6} main{grid-row:7} footer{grid-row:8;padding-bottom:32px}
+}
+@media(max-width:1199px){
+ nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ nav button{padding-inline:3px}
+}
+@media(min-width:1040px) and (max-width:1199px){
+ nav{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+@media(max-width:525px){
+ nav{display:flex}
+ nav button{padding-inline:7px}
 }
 </style>
 <section>
