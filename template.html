@@ -66,6 +66,12 @@ header{flex-wrap:nowrap}.brand{flex-wrap:nowrap}.brand svg,header button{flex:no
 .market iframe{display:block;width:100%;border:0}
 .tradingview-widget-copyright{font-size:13px;padding:10px;text-align:center;color:var(--teal)}
 .tools[hidden]{display:none}
+.personal{font-size:14px;color:var(--teal);margin:0 0 14px}
+.personal button,.address{background:#ebf5f3;color:var(--teal);font-size:13px;font-weight:bold}
+.personal button{margin-left:8px}
+.personal a{text-decoration:underline}
+article .alert-title{font:bold 21px/1.35 Georgia,serif;margin:9px 0}
+.address{max-width:100%;overflow-wrap:anywhere}
 </style>
 <section>
 <div class="wall" aria-hidden="true"><svg viewBox="0 0 500 44" preserveAspectRatio="none"><path d="M0 24 Q110 -8 250 20 T500 20 V44 H0Z"/></svg></div>
@@ -75,8 +81,8 @@ header{flex-wrap:nowrap}.brand{flex-wrap:nowrap}.brand svg,header button{flex:no
 <header><div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path fill="#cdf1ef" d="M6 6h22v19a3 3 0 0 1-3 3H5q1-1 1-4Z"/><path d="M6 12H2v13a3 3 0 0 0 3 3M10 11h14m-14 5h6v7h-6zm9 1h5m-5 5h5"/></svg><span id="brand"></span></div><button id="saved"></button><button id="lang"></button></header>
 <nav></nav><div class="bar"><h2></h2><div class="tools"><input type="search"><select></select></div></div><div id="notice"></div><main></main><footer></footer></div>
 <script>
-const data=/*DATA*/, $=s=>document.querySelector(s),names=['BBC News','The Economic Times','联合早报','新明日报','TIME','National Geographic'],urls=['https://www.bbc.com/news/world','https://economictimes.indiatimes.com/','https://www.zaobao.com.sg/','https://www.zaobao.com.sg/publication/xin-ming-ri-bao','https://time.com/','https://www.nationalgeographic.com/'];
-const english=x=>[0,1,4,5].includes(x.i);
+const data=/*DATA*/, $=s=>document.querySelector(s),names=['BBC News','The Economic Times','联合早报','新明日报','TIME','National Geographic','The Hacker News'],urls=['https://www.bbc.com/news/world','https://economictimes.indiatimes.com/','https://www.zaobao.com.sg/','https://www.zaobao.com.sg/publication/xin-ming-ri-bao','https://time.com/','https://www.nationalgeographic.com/','https://thehackernews.com/'];
+const english=x=>[0,1,4,5,6].includes(x.i);
 let zh=false,only=false,source=-1,book=[],memory=false;
 try{zh=localStorage.daylang==='zh';const saved=localStorage.daybookV2;
 book=JSON.parse(saved||localStorage.daybook||'[]').filter(x=>/^https:\/\//.test(x.u));
@@ -84,7 +90,7 @@ if(!saved)book=book.filter(x=>x.i>=0&&x.i!==1).map(x=>({...x,i:x.i>1?x.i-1:0}));
 }catch{memory=true}
 const tr=(a,b)=>zh?b:a;
 function add(p,tag,t,href){const el=document.createElement(tag);el.textContent=t;if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer'}p.append(el);return el}
-const visibleBookmark=x=>Boolean(names[x.i]);
+const visibleBookmark=x=>Boolean(names[x.i])&&(x.i!==6||x.u.startsWith(urls[6]));
 const marketsURL='https://www.tradingview.com/news/';
 function marketFeed(main){
  $('h2').textContent=tr('Market news','金融市場新聞');
@@ -101,6 +107,56 @@ function marketFeed(main){
  script.onerror=()=>{if(box.isConnected)box.remove()};
  box.append(script);
 }
+const personalSources=[[-3,'CNA'],[-4,'CSA Singapore']];
+let personalRequest;
+async function readPersonal(main){
+ const cna=source===-3;
+ const controller=new AbortController();
+ personalRequest=controller;
+ const timer=setTimeout(()=>controller.abort(),20000);
+ const name=cna?'CNA':'CSA Singapore';
+ $('h2').textContent=cna?tr('CNA · Singapore & Asia','CNA · 新加坡與亞洲'):tr('CSA Singapore · Alerts & advisories','CSA Singapore · 資安警報與通告');
+ const panel=add(main,'div','');panel.className='personal';
+ add(panel,'span',tr('Personal RSS reader','個人 RSS 閱讀器'));
+ const reload=add(panel,'button',tr('Refresh','重新整理'));reload.onclick=render;
+ const shortcuts=add(panel,'div','');shortcuts.className='links';
+ if(cna){
+  add(shortcuts,'a',tr('Singapore','新加坡'),'https://www.channelnewsasia.com/singapore');
+  add(shortcuts,'a',tr('Asia','亞洲'),'https://www.channelnewsasia.com/asia');
+ }else add(shortcuts,'a',tr('CSA on LinkedIn','CSA 官方 LinkedIn'),'https://www.linkedin.com/company/cyber-security-agency-of-singapore-csa-');
+ const status=add(panel,'div',tr('Loading updates…','正在載入…'));
+ const feeds=cna?['10416','6511'].map(n=>'https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category='+n):['https://www.csa.gov.sg/alerts-and-advisories/rss.xml'];
+ const results=await Promise.allSettled(feeds.map(async(url,k)=>{
+  const r=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
+  if(!r.ok)throw Error();
+  const xml=new DOMParser().parseFromString(await r.text(),'application/xml');
+  const items=[];
+  for(const entry of xml.querySelectorAll('item')){
+   const field=tag=>entry.querySelector(tag)?.textContent.trim();
+   const t=field('title'),u=field('link'),d=Date.parse(field('pubDate'));
+   if(!t||!u||!Number.isFinite(d))continue;
+   let link;try{link=new URL(u)}catch{continue}
+   if(link.protocol!=='https:'||!(cna?['www.channelnewsasia.com']:['www.csa.gov.sg','isomer-user-content.by.gov.sg']).includes(link.hostname))continue;
+   items.push({t,u,d,k});
+  }
+  if(!items.length)throw Error();
+  return items.slice(0,cna?5:10);
+ }));
+ clearTimeout(timer);
+ if(personalRequest!==controller||!panel.isConnected)return;
+ const stories=new Map();
+ results.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(x=>stories.set(x.u,x))});
+ status.textContent=!stories.size?tr('The feed could not load. Try Refresh or use the link above.','暫時無法載入，請重新整理或使用上方連結。'):results.some(r=>r.status==='rejected')?tr('One feed could not load. Showing available stories.','部分新聞暫時無法載入。'):'';
+ for(const {t,u,d,k} of [...stories.values()].sort((a,b)=>b.d-a.d)){
+  const card=add(main,'article',''),meta=add(card,'div','');meta.className='meta';
+  add(meta,'b',cna?(k?tr('CNA Asia','CNA 亞洲'):tr('CNA Singapore','CNA 新加坡')):name);
+  add(meta,'span',new Date(d).toLocaleDateString(tr('en-GB','zh-TW'),{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Singapore'}));
+  if(cna){add(card,'a',t,u).lang='en';continue}
+  add(card,'div',t).className='alert-title';
+  const copy=add(card,'button',tr('Copy advisory URL','複製通告網址'));copy.className='address';
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(u);copy.textContent=tr('URL copied','已複製網址')}catch{copy.replaceWith(document.createTextNode(u));card.style.overflowWrap='anywhere'}};
+ }
+}
 function draw(){
 $('#brand').textContent=tr('Newspaper Command Center','新聞指揮中心');
 document.documentElement.lang=zh?'zh-Hant':'en';
@@ -108,18 +164,24 @@ $('#lang').textContent=tr('中文','English');$('#saved').textContent=tr('Saved 
 $('#title').textContent=tr('The Daily Brief','每日新聞簡報');$('#date').textContent=new Date(data.stamp.slice(0,10)+'T12:00:00+08:00').toLocaleDateString(tr('en-GB','zh-TW'),{dateStyle:'full',timeZone:'Asia/Singapore'}).toUpperCase();
 $('#stamp').textContent=tr('Updated ','更新時間 ')+data.stamp.slice(11)+' SGT  ·  '+tr('Singapore edition','新加坡版');
 $('nav').replaceChildren();[tr('All sources','全部來源'),...names].forEach((n,j)=>{let b=add($('nav'),'button',n);b.className=source===j-1?'on':'';b.onclick=()=>{source=j-1;renderReset()}});
+personalSources.forEach(([id,label])=>{
+ const tab=add($('nav'),'button',label);tab.className=source===id?'on':'';
+ tab.onclick=()=>{only=false;source=id;renderReset()};
+});
 const tv=add($('nav'),'button','TradingView');
 tv.className=source===-2?'on':'';
 tv.onclick=()=>{only=false;source=-2;renderReset()};
 $('input').placeholder=tr('Search headlines','搜尋標題');$('input').ariaLabel=$('input').placeholder;
 let s=$('select'),v=s.value;s.replaceChildren();[tr('All languages','全部語言'),'English','中文'].forEach((t,i)=>add(s,'option',t).value=i);s.value=v||0;s.ariaLabel=tr('Original language','原文語言');
-let f=$('footer');f.replaceChildren();add(f,'b',tr('Visit publishers','報章網站'));names.forEach((n,i)=>add(f,'a',n+'',urls[i]));add(f,'a','TradingView',marketsURL);add(f,'small',tr('Lianhe Wanbao merged into Shin Min Daily News in 2021. Some articles require a subscription. Translation opens the headline in Google Translate. Saved stories stay in this browser.','《聯合晚報》於2021年併入《新明日報》。部分文章需訂閱。翻譯功能會在 Google 翻譯開啟標題。收藏僅儲存於此瀏覽器。'));render()
+let f=$('footer');f.replaceChildren();add(f,'b',tr('Visit publishers','報章網站'));names.forEach((n,i)=>add(f,'a',n+'',urls[i]));add(f,'a','CNA','https://www.channelnewsasia.com/');add(f,'a','CSA Singapore · LinkedIn','https://www.linkedin.com/company/cyber-security-agency-of-singapore-csa-');add(f,'a','TradingView',marketsURL);add(f,'small',tr('Lianhe Wanbao merged into Shin Min Daily News in 2021. Some articles require a subscription. Translation opens the headline in Google Translate. Saved stories stay in this browser.','《聯合晚報》於2021年併入《新明日報》。部分文章需訂閱。翻譯功能會在 Google 翻譯開啟標題。收藏僅儲存於此瀏覽器。'));render()
 }
 function renderReset(){ $('input').value='';$('select').value=0;draw() }
 function render(){
 const main=$('main'),q=$('input').value.toLowerCase().trim(),l=+$('select').value;
 main.replaceChildren();
-$('.tools').hidden=source===-2;
+personalRequest?.abort();
+$('.tools').hidden=source< -1;
+if(source===-3||source===-4){$('#notice').replaceChildren();readPersonal(main);return}
 if(source===-2){$('#notice').replaceChildren();marketFeed(main);return}
 let all=only?book.filter(visibleBookmark):Array.from({length:10},(_,k)=>data.groups.map(g=>g[k])).flat().filter(Boolean);
 let rows=all.filter(x=>(source<0||x.i===source)&&(!l||l===(english(x)?1:2))&&x.t.toLowerCase().includes(q));
