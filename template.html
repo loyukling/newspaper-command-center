@@ -23,8 +23,14 @@ button:hover{background:#def2f1}
 button.on{background:var(--ink);color:var(--aqua)}
 #lang{border:1px solid #aecfce}
 #saved:before{content:"♡";margin-right:6px;font-size:18px;vertical-align:-1px}
-nav{gap:6px;padding:18px 0}
-nav button,nav a{color:var(--teal);background:#ebf5f3;font-weight:600;font-size:13px;padding:7px 12px;border-radius:22px}
+nav{flex:1;min-width:0;flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;padding:4px 0}
+nav::-webkit-scrollbar{display:none}
+.source-row{display:flex;align-items:center;gap:5px;margin:6px 0 14px}
+.source-step{flex:none;padding:0;width:28px;height:32px;display:grid;place-items:center;color:var(--teal);border:1px solid var(--line);border-radius:10px}
+.source-step:disabled{opacity:.35;cursor:default;background:transparent}
+.source-step svg{width:14px;height:14px}
+nav button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+nav button,nav a{color:var(--teal);background:#ebf5f3;font-weight:600;font-size:11px;flex:none;white-space:nowrap;padding:7px 9px;border-radius:22px}
 .bar{justify-content:space-between;margin:12px 0 18px}
 h2{font-size:26px;margin:0;font-weight:normal;letter-spacing:-.6px}
 .tools{font-size:14px;flex-wrap:nowrap;max-width:100%}
@@ -50,7 +56,7 @@ footer a{text-decoration:underline}footer small{width:100%;line-height:1.7;font-
 @media(max-width:800px){
 section{position:relative;width:100%}.wall{flex:none;height:min(85vw,430px);background-position:center 52%}.edition{padding:10px 4px 22px}h1{font-size:42px;margin:7px 0}.kicker{font-size:10px}
 .reader{margin:0;padding:0 5vw 30px}header{padding:16px 0}.brand{font-size:19px;gap:6px}.brand svg{width:24px}
-nav{padding:14px 0}nav button,nav a{font-size:12px;padding:7px 10px}.tools{flex:1;min-width:min(100%,280px)}input{flex:1}h2{font-size:24px}.bar{margin:6px 0 15px}
+nav button,nav a{padding:8px}.tools{flex:1;min-width:min(100%,280px)}input{flex:1}h2{font-size:24px}.bar{margin:6px 0 15px}
 }
 @media(max-width:540px){.brand{max-width:48%;font-size:17px;flex-wrap:nowrap}.brand svg{flex:none}#stamp{font-size:12px}header button{font-size:13px}.bar{display:block}.tools{margin-top:10px}.links{gap:14px}article{padding:14px 0 19px}}
 @media(min-width:541px) and (max-width:800px), (min-width:801px) and (max-aspect-ratio:6/5){
@@ -73,7 +79,7 @@ header{flex-wrap:nowrap}.brand{flex-wrap:nowrap}.brand svg,header button{flex:no
 article .alert-title{font:bold 21px/1.35 Georgia,serif;margin:9px 0}
 .address{max-width:100%;overflow-wrap:anywhere}
 #sources{font:600 13px/1.4 "Segoe UI",sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--teal);margin-top:20px}
-nav{padding-top:10px}
+
 #topics:not(:empty){display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-bottom:12px;font-size:14px}
 #topics button{padding:6px 12px}
 </style>
@@ -83,7 +89,7 @@ nav{padding-top:10px}
 </section>
 <div class="reader">
 <header><div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path fill="#cdf1ef" d="M6 6h22v19a3 3 0 0 1-3 3H5q1-1 1-4Z"/><path d="M6 12H2v13a3 3 0 0 0 3 3M10 11h14m-14 5h6v7h-6zm9 1h5m-5 5h5"/></svg><span id="brand"></span></div><button id="saved"></button><button id="lang"></button></header>
-<h2 id="sources"></h2><nav aria-labelledby="sources"></nav><div id="topics"></div><div class="bar"><h2></h2><div class="tools"><input type="search"><select></select></div></div><div id="notice"></div><main></main><footer></footer></div>
+<h2 id="sources"></h2><div class="source-row"><button id="prevSource" class="source-step" aria-controls="sourceList"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><nav id="sourceList" aria-labelledby="sources"></nav><button id="nextSource" class="source-step" aria-controls="sourceList"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div><div id="topics"></div><div class="bar"><h2></h2><div class="tools"><input type="search"><select></select></div></div><div id="notice"></div><main></main><footer></footer></div>
 <script>
 const data=/*DATA*/, $=s=>document.querySelector(s),names=['BBC News','聯合早報','TIME','National Geographic','The Hacker News','Cisco Blogs','MIT News · AI','TechCrunch · AI','INSEAD Knowledge','香港電台 RTHK','中央社','iThome'],urls=['https://www.bbc.com/news/world','https://www.zaobao.com.sg/','https://time.com/','https://www.nationalgeographic.com/','https://thehackernews.com/','https://blogs.cisco.com/','https://news.mit.edu/topic/artificial-intelligence2','https://techcrunch.com/category/artificial-intelligence/','https://knowledge.insead.edu/','https://news.rthk.hk/rthk/ch/','https://www.cna.com.tw/','https://www.ithome.com.tw/'];
 const english=x=>[0,2,3,4,5,6,7,8].includes(x.i);
@@ -177,7 +183,29 @@ function showTopics(){
   b.onclick=()=>{topic=key;showTopics();render()};
  }
 }
+const strip=$('nav'),prevSource=$('#prevSource'),nextSource=$('#nextSource');
+function updateArrows(){
+ prevSource.disabled=strip.scrollLeft<=1;
+ nextSource.disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-1;
+}
+function revealSource(){
+ const active=strip.querySelector('.on');
+ if(active){
+  const box=strip.getBoundingClientRect(),tab=active.getBoundingClientRect();
+  if(tab.left<box.left)strip.scrollLeft+=tab.left-box.left;
+  else if(tab.right>box.right)strip.scrollLeft+=tab.right-box.right;
+ }
+ updateArrows();
+}
+strip.addEventListener('scroll',updateArrows,{passive:true});
+window.addEventListener('resize',revealSource);
+[prevSource,nextSource].forEach((button,i)=>{
+ button.onclick=()=>strip.scrollBy({left:(i?1:-1)*Math.max(90,strip.clientWidth-70),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+});
 function draw(){
+const offset=strip.scrollLeft,refocus=strip.contains(document.activeElement);
+prevSource.ariaLabel=tr('Previous sources','上一組來源');
+nextSource.ariaLabel=tr('More sources','下一組來源');
 $('#sources').textContent=tr('News sources','新聞來源');
 showTopics();
 $('#brand').textContent=tr('Newspaper Command Center','新聞指揮中心');
@@ -193,6 +221,9 @@ personalSources.forEach(([id,label])=>{
 const tv=add($('nav'),'button','TradingView');
 tv.className=source===-2?'on':'';
 tv.onclick=()=>{only=false;source=-2;renderReset()};
+strip.scrollLeft=offset;
+revealSource();
+if(refocus)strip.querySelector('.on')?.focus({preventScroll:true});
 $('input').placeholder=tr('Search headlines','搜尋標題');$('input').ariaLabel=$('input').placeholder;
 let s=$('select'),v=s.value;s.replaceChildren();[tr('All languages','全部語言'),'English','中文'].forEach((t,i)=>add(s,'option',t).value=i);s.value=v||0;s.ariaLabel=tr('Original language','原文語言');
 let f=$('footer');f.replaceChildren();add(f,'b',tr('Visit publishers','報章網站'));names.forEach((n,i)=>add(f,'a',n+'',urls[i]));add(f,'a','CNA Singapore','https://www.channelnewsasia.com/');add(f,'a','CSA Singapore · LinkedIn','https://www.linkedin.com/company/cyber-security-agency-of-singapore-csa-');add(f,'a','TradingView',marketsURL);add(f,'small',tr('Some articles require a subscription. Translation opens the headline in Google Translate. Saved stories stay in this browser.','部分文章需訂閱。翻譯功能會在 Google 翻譯開啟標題。收藏僅儲存於此瀏覽器。'));render()
