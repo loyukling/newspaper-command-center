@@ -139,9 +139,12 @@ Designed to support reading across desktop and mobile devices.
 
 ## 📚 News Sources
 
-Choose **All sources** to browse the daily edition from the first 12 sources below.
-Open **CNA Singapore**, **CSA Singapore** or **TradingView** separately for updates
-that load in your browser.
+Choose **All sources** to browse the daily edition, live personal RSS updates from
+CNA and CSA Singapore, and the official TradingView widget. Each source also has
+its own tab. The daily build is scheduled for 04:30 SGT; the dashboard shows the
+actual edition date and browser feed check status. Already-open visible tabs
+check for newly published editions every minute without needing a page reload. Publishers may not post new
+articles every day, and GitHub Actions schedules can be delayed.
 
 | Source | What you’ll find | Updates |
 |---|---|---|
@@ -157,8 +160,8 @@ that load in your browser.
 | [香港電台 RTHK](https://news.rthk.hk/rthk/ch/) | Hong Kong local and financial news | Daily |
 | [中央社](https://www.cna.com.tw/) | International affairs and technology from Taiwan’s Central News Agency | Daily |
 | [iThome](https://www.ithome.com.tw/) | Enterprise IT, infrastructure and cybersecurity | Daily |
-| [CNA Singapore](https://www.channelnewsasia.com/) | Singapore, Asia and [business](https://www.channelnewsasia.com/business) | Browser RSS |
-| [CSA Singapore](https://www.csa.gov.sg/) | Cybersecurity alerts and advisories | Browser RSS |
+| [CNA Singapore](https://www.channelnewsasia.com/) | Singapore, Asia and [business](https://www.channelnewsasia.com/business) | Live browser RSS (checked on open and every five minutes while visible) |
+| [CSA Singapore](https://www.csa.gov.sg/) | Cybersecurity alerts and advisories | Live browser RSS (checked on open and every five minutes while visible) |
 | [TradingView](https://www.tradingview.com/news/) | Financial markets and economic news | Embedded widget |
 
 **Reading in Chinese?** Select the Chinese language filter in **All sources**

@@ -109,8 +109,9 @@ article .alert-title{font:bold 21px/1.35 Georgia,serif;margin:9px 0}
 <header><div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path fill="#cdf1ef" d="M6 6h22v19a3 3 0 0 1-3 3H5q1-1 1-4Z"/><path d="M6 12H2v13a3 3 0 0 0 3 3M10 11h14m-14 5h6v7h-6zm9 1h5m-5 5h5"/></svg><span id="brand"></span></div><button id="saved"></button><button id="lang"></button></header>
 <h2 id="sources"></h2><nav id="sourceList" aria-labelledby="sources"></nav><div id="topics"></div><div class="bar"><h2></h2><div class="tools"><input type="search"><select></select></div></div><div id="notice"></div><main></main><footer></footer></div>
 <script>
-const data=/*DATA*/, $=s=>document.querySelector(s),names=['BBC News','聯合早報','TIME','National Geographic','The Hacker News','Cisco Blogs','MIT News · AI','TechCrunch · AI','INSEAD Knowledge','香港電台 RTHK','中央社','iThome'],urls=['https://www.bbc.com/news/world','https://www.zaobao.com.sg/','https://time.com/','https://www.nationalgeographic.com/','https://thehackernews.com/','https://blogs.cisco.com/','https://news.mit.edu/topic/artificial-intelligence2','https://techcrunch.com/category/artificial-intelligence/','https://knowledge.insead.edu/','https://news.rthk.hk/rthk/ch/','https://www.cna.com.tw/','https://www.ithome.com.tw/'];
-const english=x=>[0,2,3,4,5,6,7,8].includes(x.i);
+let data=/*DATA*/;
+const $=s=>document.querySelector(s),names=['BBC News','聯合早報','TIME','National Geographic','The Hacker News','Cisco Blogs','MIT News · AI','TechCrunch · AI','INSEAD Knowledge','香港電台 RTHK','中央社','iThome'],urls=['https://www.bbc.com/news/world','https://www.zaobao.com.sg/','https://time.com/','https://www.nationalgeographic.com/','https://thehackernews.com/','https://blogs.cisco.com/','https://news.mit.edu/topic/artificial-intelligence2','https://techcrunch.com/category/artificial-intelligence/','https://knowledge.insead.edu/','https://news.rthk.hk/rthk/ch/','https://www.cna.com.tw/','https://www.ithome.com.tw/'];
+const english=x=>[-4,-3,0,2,3,4,5,6,7,8].includes(x.i);
 let zh=false,only=false,source=-1,book=[],memory=false;
 try{zh=localStorage.daylang==='zh';const saved=localStorage.daybookV2, current=localStorage.daybookV3;
 book=JSON.parse(current||saved||localStorage.daybook||'[]').filter(x=>/^https:\/\//.test(x.u));
@@ -121,8 +122,9 @@ const tr=(a,b)=>zh?b:a;
 function add(p,tag,t,href){const el=document.createElement(tag);el.textContent=t;if(href){el.href=href;el.target='_blank';el.rel='noopener noreferrer'}p.append(el);return el}
 const visibleBookmark=x=>Boolean(names[x.i])&&(x.i!==4||x.u.startsWith(urls[4]));
 const marketsURL='https://www.tradingview.com/news/';
-function marketFeed(main){
- $('.bar h2').textContent=tr('Market news','金融市場新聞');
+function marketFeed(main,combined=false){
+ if(combined){const heading=add(main,'h2',tr('TradingView · Market news','TradingView · 金融市場新聞'));heading.style.marginTop='20px'}
+ else $('.bar h2').textContent=tr('Market news','金融市場新聞');
  const links=add(main,'div','');links.className='links';
  add(links,'a',tr('Open TradingView News','開啟 TradingView 新聞'),marketsURL);
  const box=add(main,'div','');box.className='market tradingview-widget-container';
@@ -137,55 +139,78 @@ function marketFeed(main){
  box.append(script);
 }
 const personalSources=[[-3,'CNA Singapore'],[-4,'CSA Singapore']];
-let personalRequest;
-async function readPersonal(main){
- const cna=source===-3;
- const controller=new AbortController();
- personalRequest=controller;
- const timer=setTimeout(()=>controller.abort(),20000);
- const name=cna?'CNA':'CSA Singapore';
- $('.bar h2').textContent=cna?tr('CNA · Singapore, Asia & Business','CNA · 新加坡、亞洲與商業'):tr('CSA Singapore · Alerts & advisories','CSA Singapore · 資安警報與通告');
- const panel=add(main,'div','');panel.className='personal';
- add(panel,'span',tr('Personal RSS reader','個人 RSS 閱讀器'));
- const reload=add(panel,'button',tr('Refresh','重新整理'));reload.onclick=render;
- const shortcuts=add(panel,'div','');shortcuts.className='links';
- if(cna){
-  add(shortcuts,'a',tr('Singapore','新加坡'),'https://www.channelnewsasia.com/singapore');
-  add(shortcuts,'a',tr('Asia','亞洲'),'https://www.channelnewsasia.com/asia');
-  add(shortcuts,'a',tr('Business','商業'),'https://www.channelnewsasia.com/business');
- }else add(shortcuts,'a',tr('CSA on LinkedIn','CSA 官方 LinkedIn'),'https://www.linkedin.com/company/cyber-security-agency-of-singapore-csa-');
- const status=add(panel,'div',tr('Loading updates…','正在載入…'));
- const feeds=cna?['10416','6511','6936'].map(n=>'https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category='+n):['https://www.csa.gov.sg/alerts-and-advisories/rss.xml'];
- const results=await Promise.allSettled(feeds.map(async(url,k)=>{
+const personalState=new Map();
+const personalNames={[-3]:'CNA Singapore',[-4]:'CSA Singapore'};
+const personalURLs={[-3]:'https://www.channelnewsasia.com/',[-4]:'https://www.csa.gov.sg/alerts-and-advisories/'};
+const personalFeeds={[-3]:['10416','6511','6936'].map(n=>'https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category='+n),[-4]:['https://www.csa.gov.sg/alerts-and-advisories/rss.xml']};
+const clockSGT=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Singapore'});
+function loadPersonal(id,force=false){
+ const previous=personalState.get(id);
+ if(previous?.loading||(!force&&previous?.checked&&Date.now()-previous.checked<300000))return;
+ const state={stories:previous?.stories||[],checked:previous?.checked||0,loading:true,failed:0};
+ personalState.set(id,state);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ const cna=id===-3;
+ Promise.allSettled(personalFeeds[id].map(async(url,k)=>{
   const r=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'});
-  if(!r.ok)throw Error();
-  const xml=new DOMParser().parseFromString(await r.text(),'application/xml');
-  const items=[];
+  if(!r.ok)throw Error('RSS unavailable');
+  const xml=new DOMParser().parseFromString(await r.text(),'application/xml'),items=[];
   for(const entry of xml.querySelectorAll('item')){
    const field=tag=>entry.querySelector(tag)?.textContent.trim();
    const t=field('title'),u=field('link'),d=Date.parse(field('pubDate'));
    if(!t||!u||!Number.isFinite(d))continue;
    let link;try{link=new URL(u)}catch{continue}
    if(link.protocol!=='https:'||!(cna?['www.channelnewsasia.com']:['www.csa.gov.sg','isomer-user-content.by.gov.sg']).includes(link.hostname))continue;
-   items.push({t,u,d,k});
+   items.push({t,u,d,k,i:id});
   }
-  if(!items.length)throw Error();
+  if(!items.length)throw Error('No RSS entries');
   return items.slice(0,cna?5:10);
- }));
- clearTimeout(timer);
- if(personalRequest!==controller||!panel.isConnected)return;
- const stories=new Map();
- results.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(x=>stories.set(x.u,x))});
- status.textContent=!stories.size?tr('The feed could not load. Try Refresh or use the link above.','暫時無法載入，請重新整理或使用上方連結。'):results.some(r=>r.status==='rejected')?tr('One feed could not load. Showing available stories.','部分新聞暫時無法載入。'):'';
- for(const {t,u,d,k} of [...stories.values()].sort((a,b)=>b.d-a.d)){
-  const card=add(main,'article',''),meta=add(card,'div','');meta.className='meta';
-  add(meta,'b',cna?[tr('CNA Singapore','CNA 新加坡'),tr('CNA Asia','CNA 亞洲'),tr('CNA Business','CNA 商業')][k]:name);
-  add(meta,'span',new Date(d).toLocaleDateString(tr('en-GB','zh-TW'),{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Singapore'}));
-  if(cna){add(card,'a',t,u).lang='en';continue}
-  add(card,'div',t).className='alert-title';
-  const copy=add(card,'button',tr('Copy advisory URL','複製通告網址'));copy.className='address';
-  copy.onclick=async()=>{try{await navigator.clipboard.writeText(u);copy.textContent=tr('URL copied','已複製網址')}catch{copy.replaceWith(document.createTextNode(u));card.style.overflowWrap='anywhere'}};
+ })).then(results=>{
+  clearTimeout(timer);
+  const stories=new Map();
+  results.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(x=>stories.set(x.u,x))});
+  state.failed=results.filter(r=>r.status==='rejected').length;
+  state.stale=!stories.size&&state.stories.length>0;
+  if(stories.size)state.stories=[...stories.values()].sort((a,b)=>b.d-a.d);
+  state.checked=Date.now();state.time=clockSGT();state.loading=false;
+  if(!only&&(source===-1||source===id))render();
+ });
+}
+function personalStatus(id){
+ const state=personalState.get(id);
+ if(!state||state.loading)return tr('checking…','更新中…');
+ if(state.failed===personalFeeds[id].length)return state.stale?tr('refresh failed; showing previous items','更新失敗，顯示先前項目'):tr('feed unavailable','暫時無法載入');
+ return state.stories.length+tr(' items checked ',' 則，更新於 ')+state.time+' SGT'+(state.failed?tr(' (partial)','（部分）'):'');
+}
+function personalControls(parent,id,compact=false){
+ const panel=add(parent,'div','');panel.className='personal';
+ add(panel,'span',personalNames[id]+' · '+personalStatus(id));
+ if(!compact){
+  const shortcuts=add(panel,'div','');shortcuts.className='links';
+  if(id===-3){
+   add(shortcuts,'a',tr('Singapore','新加坡'),'https://www.channelnewsasia.com/singapore');
+   add(shortcuts,'a',tr('Asia','亞洲'),'https://www.channelnewsasia.com/asia');
+   add(shortcuts,'a',tr('Business','商業'),'https://www.channelnewsasia.com/business');
+  }else {
+   add(shortcuts,'a',tr('Official alerts','官方通告'),personalURLs[id]);
+   add(shortcuts,'a',tr('CSA on LinkedIn','CSA 官方 LinkedIn'),'https://www.linkedin.com/company/cyber-security-agency-of-singapore-csa-');
+  }
+  const reload=add(panel,'button',tr('Refresh','重新整理'));
+  reload.disabled=!!personalState.get(id)?.loading;
+  reload.onclick=()=>{loadPersonal(id,true);render()};
+ }else if(personalState.get(id)?.failed){
+  add(panel,'a',tr(' · Visit publisher',' · 開啟網站'),personalURLs[id]);
  }
+}
+function personalCard(main,x){
+ const {t,u,d,k,i}=x,cna=i===-3;
+ const card=add(main,'article',''),meta=add(card,'div','');meta.className='meta';
+ add(meta,'b',cna?[tr('CNA Singapore','CNA 新加坡'),tr('CNA Asia','CNA 亞洲'),tr('CNA Business','CNA 商業')][k]:personalNames[i]);
+ add(meta,'span',new Date(d).toLocaleDateString(tr('en-GB','zh-TW'),{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Singapore'}));
+ if(cna){add(card,'a',t,u).lang='en';return}
+ add(card,'div',t).className='alert-title';
+ const copy=add(card,'button',tr('Copy advisory URL','複製通告網址'));copy.className='address';
+ copy.onclick=async()=>{try{await navigator.clipboard.writeText(u);copy.textContent=tr('URL copied','已複製網址')}catch{copy.replaceWith(document.createTextNode(u));card.style.overflowWrap='anywhere'}};
 }
 let topic='';
 const topics={1:['general','finance'],9:['local','finance'],10:['world','tech']};
@@ -227,14 +252,23 @@ function renderReset(){topic=''; $('input').value='';$('select').value=0;draw() 
 function render(){
 const main=$('main'),q=$('input').value.toLowerCase().trim(),l=+$('select').value;
 main.replaceChildren();
-personalRequest?.abort();
-$('.tools').hidden=source< -1;
-if(source===-3||source===-4){$('#notice').replaceChildren();readPersonal(main);return}
+$('.tools').hidden=source===-2;
 if(source===-2){$('#notice').replaceChildren();marketFeed(main);return}
-let all=only?book.filter(visibleBookmark):Array.from({length:Math.max(...data.groups.map(g=>g.length))},(_,k)=>data.groups.map(g=>g[k])).flat().filter(Boolean);
-let rows=all.filter(x=>(!topic||(x.section||(x.i===1?(x.u.includes('/finance/')?'finance':'general'):''))===topic)&&(source<0||x.i===source)&&(!l||l===(english(x)?1:2))&&x.t.toLowerCase().includes(q));
+const liveIds=only?[]:source===-1?[-3,-4]:source===-3||source===-4?[source]:[];
+liveIds.forEach(id=>loadPersonal(id));
+const combinedGroups=[...data.groups,...liveIds.map(id=>personalState.get(id)?.stories||[])];
+let all=only?book.filter(visibleBookmark):Array.from({length:Math.max(...combinedGroups.map(g=>g.length))},(_,k)=>combinedGroups.map(g=>g[k])).flat().filter(Boolean);
+let rows=all.filter(x=>(!topic||(x.section||(x.i===1?(x.u.includes('/finance/')?'finance':'general'):''))===topic)&&(source===-1||x.i===source)&&(!l||l===(english(x)?1:2))&&x.t.toLowerCase().includes(q));
 $('.bar h2').textContent=(only?tr('Saved stories','我的收藏'):tr('Headlines','新聞標題'))+' · '+rows.length;
 const notice=$('#notice');notice.replaceChildren();
+if(!only&&source===-1){
+ const coverage=add(notice,'div',tr('Daily edition · ','每日新聞 · ')+data.groups.filter(g=>g.length).length+'/'+data.groups.length+tr(' publishers available',' 個來源可用'));
+ coverage.className='personal';
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ if(data.stamp.slice(0,10)!==today)add(notice,'div',tr('Today’s scheduled edition is not yet published. Showing the latest available edition.','今日新聞尚未發布，顯示最近一期。'));
+ liveIds.forEach(id=>personalControls(notice,id,true));
+ if(!q&&l!==2){const market=add(notice,'div','');market.className='personal';add(market,'span',tr('TradingView · live market widget below','TradingView · 下方即時金融新聞'));}
+}else if(!only&&liveIds.length)personalControls(notice,liveIds[0]);
 if(source===5){
  const links=add(notice,'div','');links.className='links';
  add(links,'a',tr('Cisco Networking','思科網路技術'),urls[5]+'networking');
@@ -247,18 +281,44 @@ if(!only&&source===8){
  add(links,'a',tr('Strategy','策略'),urls[8]+'strategy');
 }
 if(!only)data.groups.forEach((g,i)=>{
- if(i===5||g.length||(source>=0&&i!==source)||(l&&l!==(english({i})?1:2)))return;
+ if(g.length||(source!==-1&&i!==source)||(l&&l!==(english({i})?1:2)))return;
  const line=add(notice,'div',names[i]+tr(' · Headlines unavailable. ',' · 暫時無法取得標題。'));
  add(line,'a',tr('Visit publisher','開啟網站'),urls[i]).style.textDecoration='underline';
 });
 if(memory)add(notice,'div',tr('Bookmarks are temporary.','收藏僅限此次瀏覽。'));
-if(!rows.length&&(only||source<0||data.groups[source].length||!notice.childElementCount))add(main,'p',only&&!book.filter(visibleBookmark).length?tr('Use the bookmark icon to save a story.','按書籤圖示收藏文章。'):tr('No matches. Try another filter.','找不到結果，請更改篩選條件。'));
+if(!rows.length&&(only||source<0||data.groups[source]?.length||!notice.childElementCount))add(main,'p',only&&!book.filter(visibleBookmark).length?tr('Use the bookmark icon to save a story.','按書籤圖示收藏文章。'):tr('No matches. Try another filter.','找不到結果，請更改篩選條件。'));
 for(const x of rows){
+if(x.i===-3||x.i===-4){personalCard(main,x);continue}
 let a=add(main,'article',''),m=add(a,'div','');m.className='meta';add(m,'b',x.i===5?'Cisco Blogs · Cisco Systems, Inc.':x.i===10?'中央通訊社':names[x.i]);if(x.section)add(m,'span',topicName(x.section));add(m,'span','· '+(x.d?x.d.slice(4,6)+'/'+x.d.slice(6):tr('Featured','精選')));
 let b=add(m,'button',''),on=book.some(y=>y.u===x.u);b.title=on?tr('Remove bookmark','取消收藏'):tr('Save story','收藏文章');b.ariaLabel=b.title;b.className=on?'active':'';
 b.innerHTML='<svg width="17" height="20" viewBox="0 0 18 22" stroke="currentColor" stroke-width="1.7" fill="'+(on?'currentColor':'none')+'"><path d="M2 2H16V20L9 15 2 20Z"/></svg>';
 b.onclick=()=>{book=on?book.filter(y=>y.u!==x.u):[x,...book];try{localStorage.daybookV3=JSON.stringify(book)}catch{memory=true}draw()};
 add(a,'a',x.t,x.u).lang=english(x)?'en':x.i===1?'zh-Hans':'zh-Hant';let links=add(a,'div','');links.className='links';add(links,'a',x.u.startsWith('https://news.google.com/')?tr('Read via Google News','透過 Google 新聞閱讀'):tr('Read original','閱讀原文'),x.u);add(links,'a',english(x)?'翻譯標題':'Translate headline','https://translate.google.com/?sl=auto&tl='+(english(x)?'zh-TW':'en')+'&text='+encodeURIComponent(x.t)+'&op=translate')
-}}
-$('#lang').onclick=()=>{zh=!zh;try{localStorage.daylang=zh?'zh':'en'}catch{}draw()};$('#saved').onclick=()=>{only=!only;source=-1;renderReset()};$('input').oninput=render;$('select').onchange=render;draw()
+}
+if(!only&&source===-1&&!q&&l!==2)marketFeed(main,true);
+}
+$('#lang').onclick=()=>{zh=!zh;try{localStorage.daylang=zh?'zh':'en'}catch{}draw()};$('#saved').onclick=()=>{only=!only;source=-1;renderReset()};$('input').oninput=render;$('select').onchange=render;draw();
+// Existing tabs also pick up the newly published edition without a reload.
+let editionCheck=false;
+async function checkEdition(){
+ if(editionCheck)return;
+ editionCheck=true;
+ try{
+  const response=await fetch('edition.json',{cache:'no-store',credentials:'same-origin'});
+  if(!response.ok)return;
+  const next=await response.json();
+  if(typeof next.stamp==='string'&&/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(next.stamp)&&next.stamp>data.stamp&&Array.isArray(next.groups)&&next.groups.length===names.length&&next.groups.every((g,i)=>Array.isArray(g)&&g.every(x=>x.i===i&&typeof x.t==='string'&&typeof x.u==='string'&&x.u.startsWith('https://')&&typeof x.d==='string'))){
+   data=next;draw();
+  }
+ }catch{}finally{editionCheck=false}
+}
+function refreshVisible(){
+ if(document.hidden)return;
+ checkEdition();
+ if(!only&&(source===-1||source===-3||source===-4)){
+  (source===-1?[-3,-4]:[source]).forEach(id=>loadPersonal(id));
+ }
+}
+document.addEventListener('visibilitychange',refreshVisible);
+setInterval(refreshVisible,60000);
 </script></html>

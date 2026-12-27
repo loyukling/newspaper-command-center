@@ -47,7 +47,11 @@ def parse(i,raw,via_google=False):
     else:
      date=parsedate_to_datetime(stamp).astimezone(now.tzinfo).strftime('%Y%m%d')
    except Exception: continue
-   yield html.unescape(n.findtext('title','')).strip(),url,date
+   title=html.unescape(n.findtext('title','')).strip()
+   if via_google:
+    title=re.sub(r'\s*[-–—]\s*INSEAD Knowledge\s*$','',title).strip()
+    if not title or title.casefold()=='insead knowledge': continue
+   yield title,url,date
  else:
   for path,date,body in re.findall(r'<a\b[^>]*?\shref="(/[\w/-]+/story(\d{8})-\d+)[^"]*"[^>]*>(.*?)</a>',raw.decode(),re.S):
    if i==11 and not path.startswith('/finance/'): continue
@@ -87,6 +91,7 @@ print(now,[len(g) for g in groups])
 if not any(groups): raise SystemExit('Keeping the previous deployment')
 data=dict(stamp=now.strftime('%Y-%m-%d %H:%M'),groups=groups)
 P('public').mkdir(exist_ok=True)
+P('public/edition.json').write_text(json.dumps(data,ensure_ascii=False),encoding='utf-8')
 P('public/wallpaper.webp').write_bytes(P('wallpaper.webp').read_bytes())
 P('public/index.html').write_text(P('template.html').read_text().replace('/*DATA*/',json.dumps(data,ensure_ascii=False).replace('<',r'\u003c')))
 
